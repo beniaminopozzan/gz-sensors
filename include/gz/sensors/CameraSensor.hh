@@ -21,6 +21,7 @@
 #include <string>
 
 #include <gz/msgs/boolean.pb.h>
+#include <gz/msgs/double.pb.h>
 #include <gz/msgs/image.pb.h>
 
 #include <sdf/sdf.hh>
@@ -186,6 +187,11 @@ namespace gz
       /// \brief Create a camera in a scene
       /// \return True on success.
       private: bool CreateCamera();
+
+      /// \brief Service handler for updating the horizontal field of view.
+      /// \return True if the request was handled.
+      private: bool OnSetHFOV(const gz::msgs::Double &_req,
+        gz::msgs::Boolean &_res);
 
       /// \brief Callback that is triggered when the scene changes on
       /// the Manager.

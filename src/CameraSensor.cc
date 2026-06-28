@@ -29,6 +29,7 @@
 #include <gz/common/StringUtils.hh>
 #include <gz/math/Angle.hh>
 #include <gz/math/Helpers.hh>
+#include <gz/msgs/double.pb.h>
 #include <gz/msgs/Utility.hh>
 #include <gz/transport/Node.hh>
 #include <gz/transport/TopicUtils.hh>
@@ -351,6 +352,16 @@ bool CameraSensor::Load(const sdf::Sensor &_sdf)
     return false;
   }
 
+  std::string hfovService = transport::TopicUtils::AsValidTopic(
+      this->Topic() + "/set_hfov");
+  if (!this->dataPtr->node.Advertise(
+          hfovService, &CameraSensor::OnSetHFOV, this))
+  {
+    gzerr << "Unable to advertise HFOV service on topic["
+          << hfovService << "].\n";
+    return false;
+  }
+
   gzdbg << "Camera images for [" << this->Name() << "] advertised on ["
          << this->Topic() << "]" << std::endl;
 
@@ -588,6 +599,31 @@ bool CameraSensor::Implementation::SaveImage(const unsigned char *_data,
 
   localImage.SavePNG(
       gz::common::joinPaths(this->saveImagePath, filename));
+  return true;
+}
+
+//////////////////////////////////////////////////
+bool CameraSensor::OnSetHFOV(const msgs::Double &_req, msgs::Boolean &_res)
+{
+  std::lock_guard<std::mutex> lock(this->dataPtr->mutex);
+
+  _res.set_data(false);
+
+  if (!this->dataPtr->camera)
+  {
+    gzerr << "Camera doesn't exist.\n";
+    return true;
+  }
+
+  math::Angle angle(_req.data());
+  if (angle < 0.001 || angle > GZ_PI * 2)
+  {
+    gzerr << "Invalid horizontal field of view [" << angle << "]\n";
+    return true;
+  }
+
+  this->dataPtr->camera->SetHFOV(angle);
+  _res.set_data(true);
   return true;
 }
 
